@@ -79,6 +79,7 @@ export default function App() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(null); // {rows} on success
   const [submitError, setSubmitError] = useState('');
+  const scrollBottomRef = useRef(false);
 
   useEffect(() => {
     fetch('/api/workouts').then((r) => r.json()).then(setWorkouts);
@@ -107,9 +108,20 @@ export default function App() {
 
   function go(idx) {
     ensureStep(idx, workout);
+    scrollBottomRef.current = true;
     setStepIdx(idx);
     setShowImg(false);
   }
+
+  // After Next/Previous, land at the bottom of the new step's page
+  // (where the set rows and nav buttons are) instead of wherever
+  // the scroll position happened to be.
+  useEffect(() => {
+    if (!scrollBottomRef.current) return;
+    scrollBottomRef.current = false;
+    requestAnimationFrame(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight));
+  }, [stepIdx]);
 
   function patchCur(patch) {
     setData((d) => ({ ...d, [stepIdx]: { ...d[stepIdx], ...patch } }));
@@ -146,8 +158,8 @@ export default function App() {
       exercise: s.name,
       sets: rows.map((r) => ({
         exercise: r.exercise, set_number: r.set_number,
-        reps: s.metric === 'time' ? '' : r.value,
-        time_sec: s.metric === 'time' ? r.value : '',
+        reps: s.metric === 'time' ? '' : (Number(r.value) || 0),
+        time_sec: s.metric === 'time' ? (Number(r.value) || 0) : '',
         weight_lb: s.metric === 'weight' ? r.weight : '',
         metric_type: s.metric === 'time' ? 'time' : 'weight',
       })),
@@ -254,9 +266,20 @@ export default function App() {
               <div key={r.key} className={`setrow ${cur.done[r.key] ? 'isdone' : ''}`}>
                 <span className="setlabel">{r.label}</span>
                 <span className="stepper">
-                  <button onClick={() => setRow(r.key, 'value', Math.max(0, r.value - 1))}>−</button>
-                  <span className="val">{r.value}{step.metric === 'time' ? 's' : ''}</span>
-                  <button onClick={() => setRow(r.key, 'value', r.value + 1)}>+</button>
+                  <button onClick={() => setRow(r.key, 'value', Math.max(0, (Number(r.value) || 0) - 1))}>−</button>
+                  <input
+                    className="val valinput"
+                    type="number"
+                    inputMode="numeric"
+                    min="0"
+                    value={r.value}
+                    aria-label={`${r.label} ${step.metric === 'time' ? 'seconds' : 'reps'}`}
+                    onChange={(e) => setRow(r.key, 'value',
+                      e.target.value === '' ? '' : Math.max(0, parseInt(e.target.value, 10) || 0))}
+                    onBlur={(e) => { if (e.target.value === '') setRow(r.key, 'value', 0); }}
+                  />
+                  {step.metric === 'time' && <span className="unit">s</span>}
+                  <button onClick={() => setRow(r.key, 'value', (Number(r.value) || 0) + 1)}>+</button>
                 </span>
                 {step.metric === 'time' && (
                   <TimerButton onStop={(secs) => { setRow(r.key, 'value', secs); patchCur({ done: { ...cur.done, [r.key]: true } }); }} />

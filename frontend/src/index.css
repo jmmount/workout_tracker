@@ -23,6 +23,9 @@ h2 { font-size: 26px; margin: 4px 0; }
 .stepper { display: inline-flex; align-items: center; gap: 6px; }
 .stepper button { width: 40px; height: 40px; font-size: 20px; border-radius: 10px; border: 1px solid #3a4a56; background: #1f2931; color: #eef2f5; cursor: pointer; }
 .val { min-width: 52px; text-align: center; font-size: 17px; }
+.valinput { width: 58px; min-width: 58px; padding: 8px 2px; border-radius: 10px; border: 1px solid #3a4a56; background: #141b21; color: #eef2f5; font: inherit; -moz-appearance: textfield; appearance: textfield; }
+.valinput::-webkit-outer-spin-button, .valinput::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.unit { margin-left: -2px; color: #9fb0bc; }
 .check { margin-left: auto; width: 48px; height: 48px; font-size: 22px; border-radius: 12px; border: 1px solid #3a4a56; background: #1f2931; color: #4caf7d; cursor: pointer; }
 .setrow.isdone .check { background: #4caf7d; color: #101418; }
 .next { width: 100%; padding: 16px; font-size: 19px; font-weight: 600; border-radius: 12px; border: none; background: #4caf7d; color: #101418; cursor: pointer; margin-top: 16px; }
