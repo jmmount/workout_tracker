@@ -115,7 +115,9 @@ def _base_name(exercise):
 def last_performance():
     """Most recent logged performance per exercise (base name), from
     the latest session that logged it: {"date", "weight", "time",
-    "reps"} with max values across that session's sets."""
+    "reps"} with max values across that session's sets, plus "sets":
+    that session's set rows ({"reps", "weight", "time"} each), so the
+    progression gate can check every set against its target."""
     ensure_db()
     with _connect() as conn:
         conn.row_factory = sqlite3.Row
@@ -129,10 +131,13 @@ def last_performance():
         if base not in latest:
             latest[base] = {"session": r["workout_session_id"],
                             "date": r["date"], "weight": None,
-                            "time": None, "reps": None}
+                            "time": None, "reps": None, "sets": []}
         entry = latest[base]
         if r["workout_session_id"] != entry["session"]:
             continue
+        entry["sets"].append({"reps": r["reps"],
+                              "weight": r["weight_lb"],
+                              "time": r["time_sec"]})
         for key, col in (("weight", "weight_lb"), ("time", "time_sec"),
                          ("reps", "reps")):
             v = r[col]
@@ -141,12 +146,34 @@ def last_performance():
     return latest
 
 
+def _hit_every_set(step, perf):
+    """True when the last session hit the step's prescribed sets:
+    at least the prescribed number of sets logged (x2 for per-side
+    steps) and every logged set at or over the target reps/time.
+    Jason's rule (Dec 3 2026): progression has to hit the set first."""
+    expected = step["sets"] * (2 if step.get("per_side") else 1)
+    sets = perf.get("sets") or []
+    if len(sets) < expected:
+        return False
+    target = step.get("reps")
+    if target is None:
+        return False
+    key = "time" if step.get("metric") == "time" else "reps"
+    return all(r[key] is not None and r[key] >= target for r in sets)
+
+
 def suggested_overlay(workouts):
     """Reset each step's defaults from the last completed performance
     (Jason's rule, Nov 16 2026): weight +5 lb under 100 lb, +10 lb at
     100 lb and up; time +5 s; bodyweight reps = last time's best set.
     Suggested weights always round UP to the next multiple of 5 lb
     (Jason's rule, Nov 17 2026: 17.5 -> 20, so 22.5 -> 25).
+
+    Progression gate (Jason's rule, Dec 3 2026): the bump applies
+    only when the last session hit every prescribed set. Otherwise
+    the step repeats — last weight for lifts, the definition target
+    for time/bodyweight — until the sets are hit.
+
     Steps with no logged history keep their definition defaults. The
     log is the Health Log's data (sheet imported + dual-written), so
     every Submit moves the next session's defaults."""
@@ -161,12 +188,18 @@ def suggested_overlay(workouts):
             perf = last.get(s["name"])
             if not perf:
                 continue
+            hit = _hit_every_set(s, perf)
             if s.get("metric") == "weight" and perf["weight"]:
-                raw = perf["weight"] + (
-                    10 if perf["weight"] >= 100 else 5)
-                s["default_weight"] = math.ceil(raw / 5) * 5
+                if hit:
+                    raw = perf["weight"] + (
+                        10 if perf["weight"] >= 100 else 5)
+                    s["default_weight"] = math.ceil(raw / 5) * 5
+                else:
+                    s["default_weight"] = perf["weight"]
             elif s.get("metric") == "time" and perf["time"]:
-                s["reps"] = int(perf["time"]) + 5
+                if hit:
+                    s["reps"] = int(perf["time"]) + 5
             elif s.get("metric") == "bodyweight" and perf["reps"]:
-                s["reps"] = int(perf["reps"])
+                if hit:
+                    s["reps"] = int(perf["reps"])
     return workouts
