@@ -1,6 +1,8 @@
 """Workout definitions for the guided workout app.
 
-Strength A, Strength B, Mobility A and Mobility B from Jason's weekly plan.
+Strength A-D and Mobility A-D from Jason's weekly plan (C/D added
+Dec 5 2026: same muscle groups, new exercises; A/B and C/D weeks
+alternate).
 These definitions seed the SQLite store (backend/workouts.db, via
 workout_store.py); the app serves workouts from the database.
 Default weights and
@@ -28,6 +30,21 @@ MOBILITY = [
     {"name": "Figure-4 stretch", "target": "30 s per side", "kind": "mobility",
      "cue": "On your back, ankle over opposite knee, draw the leg in until the hip and glute let go.",
      "image": "https://i.garagegymreviews.com/228/829/577/7/figure-four-stretch-lying-down.webp"},
+    {"name": "90/90 hip switches", "target": "8 per side", "kind": "mobility",
+     "cue": "Seated, both knees bent at 90 degrees. Rotate both knees to the other side, chest tall. Hands down for help if needed.",
+     "image": "https://gooart.space/wp-content/uploads/2026/07/90-90-Hip-Switches.jpg"},
+    {"name": "Open-book thoracic rotation", "target": "6 per side", "kind": "mobility",
+     "cue": "Side-lying, knees stacked and bent. Open the top arm across like a book, eyes follow the hand. Hips stay stacked.",
+     "image": "https://app.kysero.io/storage/exercises/thumbnails/open-book-thoracic-rotation.webp"},
+    {"name": "Couch stretch", "target": "30 s per side", "kind": "mobility",
+     "cue": "Back shin up a wall or couch, knee down on a pad. Tuck the pelvis and squeeze the glute until the front of the hip and thigh open up.",
+     "image": "https://blog.overtimeathletes.com/wp-content/uploads/2022/10/New-Note-9.jpeg"},
+    {"name": "Ankle rocks", "target": "10 per side", "kind": "mobility",
+     "cue": "Half-kneeling, front heel glued down. Rock the knee forward over your toes as far as the heel allows, then back.",
+     "image": "https://fitbot.coach/admin/storage/226/ankle-dorsiflexion-rocks.jpg"},
+    {"name": "Pigeon stretch", "target": "30 s per side", "kind": "mobility",
+     "cue": "Front shin across, back leg long. Sit tall first; fold only as far as the hip allows. No forcing the knee.",
+     "image": "https://bod-blog-assets.prod.cd.beachbodyondemand.com/bod-blog/wp-content/uploads/2023/08/11135911/pigeon-pose-600-example.jpg"},
     {"name": "Child's pose", "target": "60 s", "kind": "mobility",
      "cue": "Sit back toward your heels, arms long, breathe into your back.",
      "image": "https://cdn.prod.website-files.com/670a59845f0989763e175227/670a59845f0989763e1761aa_All-about-Childs-Pose-p-1080.jpg"},
@@ -89,6 +106,26 @@ CORE_FINISH = [
      "cue": "One long line, ribs down, glutes on. Stop the set if your low back sags.",
      "image": "https://sp-ao.shortpixel.ai/client/to_webp,q_glossy,ret_img,w_800,h_450/https://yoga-lava.com/yogafull/wp-content/uploads/2023/08/B-53-002.jpeg"},
 ]
+
+DEAD_BUG_LIFT = {"name": "Dead bug", "kind": "lift", "sets": 3, "reps": 8,
+                 "per_side": True, "metric": "bodyweight", "default_weight": None,
+                 "cue": "Low back pressed into the floor the whole time — that pressure IS the ab work. Opposite arm and leg lower slowly; if your back arches, shorten the reach.",
+                 "image": "https://traineatrepeat.com/exercise-images/dead-bug.webp"}
+
+FARMERS_CARRY = {"name": "Farmer's carry", "kind": "lift", "sets": 2, "reps": 45,
+                 "metric": "time", "default_weight": 35,
+                 "cue": "Heavy dumbbell in each hand, stand tall, walk slow and steady. Grip and posture do the work.",
+                 "image": "https://traineatrepeat.com/exercise-images/farmers-carry.webp"}
+
+SUITCASE_CARRY = {"name": "Suitcase carry", "kind": "lift", "sets": 2, "reps": 30,
+                  "per_side": True, "metric": "time", "default_weight": 25,
+                  "cue": "One dumbbell, walk tall without leaning away from it. The free side works as hard as the loaded side.",
+                  "image": "https://traineatrepeat.com/exercise-images/suitcase-carry.webp"}
+
+HOLLOW_BODY = {"name": "Hollow-body hold", "kind": "lift", "sets": 2, "reps": 30,
+               "metric": "time", "default_weight": None,
+               "cue": "Low back pressed down, arms overhead, legs long and low. If your back arches, bend the knees.",
+               "image": "https://media.gymingdaily.com/2026/04/hollow-body-hold-abs-69f22d03ae471.webp"}
 
 MOBILITY_B_STEPS = [
     {**s, "sets": 3} if s["name"] == "Dead bug" else s
@@ -164,6 +201,90 @@ WORKOUTS = [
         "id": "MOB-A", "name": "Mobility A",
         "subtitle": "Standalone mobility: back, hips, hamstrings",
         "steps": MOBILITY_A_STEPS,
+    },
+    {
+        "id": "STR-C", "name": "Strength C", "subtitle": "Dumbbell upper body + carries",
+        "steps": [WARMUP, *MOBILITY_STR_A, BALANCE,
+            {"name": "Dumbbell bench press", "kind": "lift", "sets": 4, "reps": 8,
+             "metric": "weight", "default_weight": 40,
+             "cue": "Feet planted, dumbbells to chest level, press up and slightly together. Control the way down.",
+             "image": "https://i.pinimg.com/originals/19/fa/5e/19fa5e344a83245fb6d369d3f1b6917f.jpg"},
+            {"name": "Chin-ups", "kind": "lift", "sets": 4, "reps": 3,
+             "metric": "bodyweight", "default_weight": None,
+             "cue": "Underhand grip, shoulder-width. Full hang to chin over the bar, every rep.",
+             "image": "https://generationiron.com/wp-content/uploads/2019/02/Chin-Ups-Generation-Iron-Exercise-Guide-1024x576.jpg"},
+            {"name": "Chest-supported dumbbell row", "kind": "lift", "sets": 3, "reps": 10,
+             "metric": "weight", "default_weight": 30,
+             "cue": "Chest glued to the incline bench. Row to the ribs, squeeze, lower slow. No shrugging.",
+             "image": "https://storage.googleapis.com/flex-web-media-prod/content/images/wp-content/uploads/2024/07/chest-supported-dumbbell-row.jpg"},
+            {"name": "Half-kneeling single-arm press", "kind": "lift", "sets": 3, "reps": 8,
+             "per_side": True, "metric": "weight", "default_weight": 25,
+             "cue": "Half-kneeling, glute of the down leg tight, ribs down. Press straight up without leaning away.",
+             "image": "https://mindmuscleperfection.com/wp-content/uploads/2026/11/mmp-2fe1ba6d601eb588-de808c3f6a-scaled.webp"},
+            DEAD_BUG_LIFT,
+            CORE_FINISH[0],
+            FARMERS_CARRY,
+            HOLLOW_BODY,
+        ],
+    },
+    {
+        "id": "STR-D", "name": "Strength D", "subtitle": "Dumbbell hinge, split squat + carries",
+        "steps": [WARMUP, *MOBILITY_STR_A, BALANCE,
+            {"name": "Dumbbell Romanian deadlift", "kind": "lift", "sets": 3, "reps": 8,
+             "metric": "weight", "default_weight": 50,
+             "cue": "Hinge from the hips, dumbbells slide down your thighs, flat back. Stop when your hips stop moving back.",
+             "image": "https://www.trainheroic.com/wp-content/uploads/2022/08/AdobeStock_397805900-TH.jpg"},
+            {"name": "Bulgarian split squat", "kind": "lift", "sets": 3, "reps": 8,
+             "per_side": True, "metric": "weight", "default_weight": 20,
+             "cue": "Rear foot up on a bench, torso tall. Drop straight down, drive through the front heel. Knee tracks over toes.",
+             "image": "https://i0.wp.com/www.muscleandfitness.com/wp-content/uploads/2015/09/Bulgarian-Split-Squat.jpg"},
+            {"name": "Hip thrust", "kind": "lift", "sets": 3, "reps": 10,
+             "metric": "weight", "default_weight": 60,
+             "cue": "Upper back on a bench, chin tucked, ribs down. Drive through your heels and squeeze at the top.",
+             "image": "https://fitnessvolt.com/wp-content/uploads/2022/04/Barbell-hip-thrust.jpg"},
+            {"name": "Lat pulldown", "kind": "lift", "sets": 3, "reps": 10,
+             "metric": "weight", "default_weight": 100,
+             "cue": "Wide grip, chest tall. Pull the bar to your upper chest, elbows down and back. No swinging.",
+             "image": "https://www.jimstoppani.com/storage/assets/00/80/1380_systemrichrich_filesrich_files000003565largejs-lat-pulldown-master-class-mid-point-graphic-2.jpg"},
+            {"name": "Pallof press", "kind": "lift", "sets": 2, "reps": 12,
+             "per_side": True, "metric": "weight", "default_weight": 30,
+             "cue": "Cable at chest height, side-on. Press straight out, exhale, don't let it rotate you. Stand sideways to the machine, cable at chest height, handle at the center of your chest. Brace and press straight out without letting the cable rotate you. Finish the set, then face the other way.",
+             "image": "https://cdn.muscleandstrength.com/sites/default/files/pallof-press.jpg"},
+            DEAD_BUG_LIFT,
+            SUITCASE_CARRY,
+            {"name": "Copenhagen plank", "kind": "lift", "sets": 2, "reps": 20,
+             "per_side": True, "metric": "time", "default_weight": None,
+             "cue": "Side plank with your top leg resting on a bench. Lift the bottom leg to meet it, hips stacked. Short lever (knee on the bench) if the groin complains.",
+             "image": "https://imagely.mirafit.co.uk/wp/wp-content/uploads/2024/10/Copenhagen-Plank-on-Mirafit-M2-Flat-Weight-Bench.jpg"},
+        ],
+    },
+    {
+        "id": "MOB-C", "name": "Mobility C",
+        "subtitle": "Hips and thoracic spine + bodyweight core finisher",
+        "steps": [
+            _mob("90/90 hip switches", 2, 8, "bodyweight", per_side=True),
+            _mob("Open-book thoracic rotation", 2, 6, "bodyweight", per_side=True),
+            _mob("Couch stretch", 2, 30, "time", per_side=True),
+            _mob("Standing hamstring stretch", 2, 30, "time", per_side=True),
+            _mob("Figure-4 stretch", 2, 30, "time", per_side=True),
+            BALANCE,
+            HOLLOW_BODY,
+            *CORE_FINISH,
+        ],
+    },
+    {
+        "id": "MOB-D", "name": "Mobility D",
+        "subtitle": "Ankles and hips + carry finisher — Y session",
+        "steps": [
+            _mob("Cat-camel", 2, 8, "bodyweight"),
+            _mob("Bird-dog", 2, 6, "bodyweight", per_side=True),
+            _mob("Ankle rocks", 2, 10, "bodyweight", per_side=True),
+            _mob("Pigeon stretch", 2, 30, "time", per_side=True),
+            _mob("Standing hamstring stretch", 2, 30, "time", per_side=True),
+            BALANCE,
+            FARMERS_CARRY,
+            SUITCASE_CARRY,
+        ],
     },
     {
         "id": "MOB-B", "name": "Mobility B",
