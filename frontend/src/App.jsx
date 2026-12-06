@@ -7,6 +7,13 @@ const today = () => {
 };
 const nowTime = () =>
   new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+// In-progress sessions are saved to localStorage on every change so a
+// page reload (iOS tab kill, app switch) resumes instead of resetting.
+const SAVE_KEY = 'guide-session-v1';
+const loadSave = () => {
+  try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { return null; }
+};
+const clearSave = () => { try { localStorage.removeItem(SAVE_KEY); } catch {} };
 // Stopwatch for time-based sets: Start runs it, Stop records the
 // elapsed seconds as the set's value and checks the set off.
 function TimerButton({ onStop }) {
@@ -79,11 +86,27 @@ export default function App() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(null); // {rows} on success
   const [submitError, setSubmitError] = useState('');
+  const [saved, setSaved] = useState(loadSave); // resumable session, if any
+  const [sessionDate, setSessionDate] = useState(today());
   const scrollBottomRef = useRef(false);
 
   useEffect(() => {
     fetch('/api/workouts').then((r) => r.json()).then(setWorkouts);
   }, []);
+
+  // Persist the in-progress session on every change; clear it once
+  // submitted so a reload after submit starts clean.
+  useEffect(() => {
+    if (!workout || submitted) return;
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        workoutId: workout.id, workoutName: workout.name,
+        stepCount: workout.steps.length, stepIdx, data,
+        location, startTime, finished, date: sessionDate,
+        savedAt: nowTime(),
+      }));
+    } catch {}
+  }, [workout, stepIdx, data, location, startTime, finished, sessionDate, submitted]);
 
   const step = workout?.steps[stepIdx];
   const cur = data[stepIdx];
@@ -101,10 +124,23 @@ export default function App() {
   function start(w) {
     setWorkout(w); setStepIdx(0); setData({}); setFinished(false);
     setSubmitted(null); setSubmitError(''); setStartTime(nowTime());
+    setSessionDate(today()); setSaved(null);
     const s = w.steps[0];
     setData({ 0: { setCount: s.sets || 0, rows: s.sets ? buildRows(s, s.sets) : [], done: {} } });
     setShowImg(false);
   }
+
+  function resume() {
+    const w = workouts.find((x) => x.id === saved.workoutId);
+    if (!w) { clearSave(); setSaved(null); return; }
+    setWorkout(w); setStepIdx(Math.min(saved.stepIdx, w.steps.length - 1));
+    setData(saved.data || {}); setLocation(saved.location || 'YMCA');
+    setStartTime(saved.startTime || ''); setFinished(!!saved.finished);
+    setSessionDate(saved.date || today());
+    setSubmitted(null); setSubmitError(''); setShowImg(false);
+  }
+
+  function discardSaved() { clearSave(); setSaved(null); }
 
   function go(idx) {
     ensureStep(idx, workout);
@@ -168,11 +204,12 @@ export default function App() {
     try {
       const res = await fetch('/api/log-session', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ date: today(), workout_id: workout.id,
+        body: JSON.stringify({ date: sessionDate, workout_id: workout.id,
           workout_name: workout.name, location, start_time: startTime, exercises }),
       });
       const j = await res.json();
       if (!j.ok) throw new Error(j.error || 'submit failed');
+      clearSave(); setSaved(null);
       setSubmitted({ rows: j.rows });
     } catch (e) {
       setSubmitError(String(e.message || e));
@@ -188,6 +225,15 @@ export default function App() {
         <label className="loc">Location
           <input value={location} onChange={(e) => setLocation(e.target.value)} />
         </label>
+        {saved && (
+          <div className="card">
+            <p className="target">Saved session: {saved.workoutName} — step {Math.min(saved.stepIdx + 1, saved.stepCount)} of {saved.stepCount}, saved {saved.savedAt}{saved.date !== today() ? ` on ${saved.date}` : ''}</p>
+            <div className="navrow">
+              <button className="navbtn primary" onClick={resume}>Resume workout</button>
+              <button className="navbtn" onClick={discardSaved}>Discard</button>
+            </div>
+          </div>
+        )}
         {workouts.map((w) => (
           <button key={w.id} className="pick" onClick={() => start(w)}>
             <span className="pick-name">{w.name}</span>
@@ -227,7 +273,7 @@ export default function App() {
         )}
         <div className="navrow">
           <button className="navbtn" onClick={() => { setFinished(false); go(workout.steps.length - 1); }}>← Back to last exercise</button>
-          <button className="navbtn" onClick={() => setWorkout(null)}>Workouts</button>
+          <button className="navbtn" onClick={() => { setWorkout(null); setSaved(loadSave()); }}>Workouts</button>
         </div>
       </div>
     );
