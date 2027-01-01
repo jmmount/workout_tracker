@@ -66,5 +66,12 @@ weight average and trend, good vs flagged days with flagged notes, one
 divergence line. Deterministic Python, no LLM.
 
 - `POST /api/log/checkin` {date, weight_lb, feeling_flag, feeling_note}
-- `GET /api/checkin/weekly-report` — the Sunday report as JSON
+- `GET /api/checkin/weekly-report` — the Sunday report as JSON,
+  including the week's logged workouts as context (read-only; the
+  report's subject stays weight + feeling). Add `?reasoning=1` for
+  the bounded LLM reasoning layer: Python builds an evidence packet
+  (check-ins + workout context), Gemini (GEMINI_API_KEY in
+  backend/.env, GEMINI_MODEL optional) reasons over that packet only,
+  inferences labelled as inferences, never diagnoses. Any LLM failure
+  returns null reasoning and the deterministic report stands alone.
 - `python3 backend/daily_checkin.py` — same report from the CLI

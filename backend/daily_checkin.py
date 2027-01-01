@@ -123,3 +123,86 @@ def _divergence(report):
 if __name__ == "__main__":
     import json
     print(json.dumps(weekly_report(), indent=2))
+
+
+def workout_context(end=None, db_path=None):
+    """Compact logged-workout summary for the report week, as context.
+
+    Read-only. One entry per session: date, name, duration when known.
+    The report's subject stays weight + feeling; this only lets the
+    reasoning layer see what training surrounded the check-ins.
+    """
+    end = end or date.today()
+    ensure_table(db_path)
+    with _connect(db_path) as conn:
+        conn.row_factory = sqlite3.Row
+        try:
+            rows = conn.execute(
+                "SELECT date, workout_name, MAX(duration_min) AS duration_min"
+                " FROM workout_rows WHERE date BETWEEN ? AND ?"
+                " GROUP BY date, workout_session_id, workout_name"
+                " ORDER BY date",
+                ((end - timedelta(days=6)).isoformat(), end.isoformat())
+            ).fetchall()
+        except sqlite3.OperationalError:
+            return []
+    return [dict(r) for r in rows]
+
+
+def evidence_packet(end=None, db_path=None):
+    """Everything the reasoning layer may see, assembled by Python."""
+    return {"report": weekly_report(end, db_path),
+            "workouts_this_week": workout_context(end, db_path)}
+
+
+def _load_env():
+    import os
+    env_file = Path(__file__).parent / ".env"
+    if env_file.exists():
+        for line in env_file.read_text().splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip())
+
+
+def reasoning(end=None, db_path=None):
+    """Bounded LLM reasoning over the evidence packet, or None.
+
+    Python computes the facts; the model only reasons over the packet
+    (check-ins + workout context). Inferences must be labelled as
+    inferences, never findings or diagnoses. Any failure returns
+    None and the deterministic report stands alone.
+    """
+    import json
+    import os
+    import urllib.request
+    _load_env()
+    key = os.environ.get("GEMINI_API_KEY", "")
+    if not key:
+        return None
+    model = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
+    packet = evidence_packet(end, db_path)
+    prompt = (
+        "You are the reasoning layer of a weekly weight-and-feeling "
+        "report. Weight indicates fitness goals are being reached "
+        "(eating and exercise); the feeling flag indicates those "
+        "habits are improving overall health. Reason ONLY over this "
+        "evidence packet; cite no number that is not in it. Label "
+        "every inference as an inference ('this looks like', 'worth "
+        "watching whether'), never a finding or a diagnosis. Note "
+        "patterns across days, including training context. Plain, "
+        "supportive, no shame, no lecture. Under 180 words.\n\n"
+        + json.dumps(packet))
+    req = urllib.request.Request(
+        "https://generativelanguage.googleapis.com/v1beta/models/"
+        f"{model}:generateContent",
+        data=json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode(),
+        headers={"Content-Type": "application/json", "x-goog-api-key": key},
+        method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            data = json.loads(resp.read().decode())
+        return data["candidates"][0]["content"]["parts"][0]["text"].strip()
+    except Exception:
+        return None

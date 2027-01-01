@@ -141,8 +141,12 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
-        if self.path == "/api/checkin/weekly-report":
-            return self._json(200, daily_checkin.weekly_report())
+        if self.path.startswith("/api/checkin/weekly-report"):
+            report = daily_checkin.weekly_report()
+            report["workouts_this_week"] = daily_checkin.workout_context()
+            if "reasoning=1" in self.path:
+                report["reasoning"] = daily_checkin.reasoning()
+            return self._json(200, report)
         if self.path == "/api/workouts":
             return self._json(200, health_store.suggested_overlay(get_workouts()))
         if not Path(DIST, self.path.lstrip("/")).exists() and "." not in Path(self.path).name:
