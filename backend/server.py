@@ -20,6 +20,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from workout_store import get_workouts  # noqa: E402
 import health_store  # noqa: E402
+import daily_checkin  # noqa: E402
 
 DIST = Path(__file__).parent.parent / "frontend" / "dist"
 
@@ -140,6 +141,8 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
+        if self.path == "/api/checkin/weekly-report":
+            return self._json(200, daily_checkin.weekly_report())
         if self.path == "/api/workouts":
             return self._json(200, health_store.suggested_overlay(get_workouts()))
         if not Path(DIST, self.path.lstrip("/")).exists() and "." not in Path(self.path).name:
@@ -191,6 +194,11 @@ class Handler(SimpleHTTPRequestHandler):
                 if export_error:
                     resp["export_error"] = export_error
                 return self._json(200, resp)
+            if self.path == "/api/log/checkin":
+                return self._json(200, {"ok": True, "checkin":
+                    daily_checkin.log_checkin(
+                        body["date"], body.get("weight_lb"),
+                        body["feeling_flag"], body.get("feeling_note", ""))})
             if self.path == "/api/log/food":
                 return self._json(200, {"ok": True,
                                         "inserted": self._log_food(body)})

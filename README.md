@@ -53,3 +53,18 @@ the script executes as you, and its URL is the only secret.
 
 Code changes to HealthLog.gs later need Deploy -> Manage deployments ->
 New version, same as the Investment Tracker script.
+
+## Daily check-in agent
+
+`backend/daily_checkin.py` owns the daily weight + feeling check-in
+(health.db table `daily_checkin`: date, weight_lb, feeling_flag
+good/not_good, feeling_note) and its Sunday report. Jason's framing
+(Jan 1, 2027): weight indicates the fitness goals are being reached
+(eating and exercise); the feeling flag indicates those habits are
+improving overall health. The report covers that pairing only — 7-day
+weight average and trend, good vs flagged days with flagged notes, one
+divergence line. Deterministic Python, no LLM.
+
+- `POST /api/log/checkin` {date, weight_lb, feeling_flag, feeling_note}
+- `GET /api/checkin/weekly-report` — the Sunday report as JSON
+- `python3 backend/daily_checkin.py` — same report from the CLI
