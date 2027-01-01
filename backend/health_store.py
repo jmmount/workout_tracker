@@ -30,6 +30,9 @@ CREATE TABLE IF NOT EXISTS workout_rows (
     weight_lb REAL, time_sec REAL, notes TEXT);
 CREATE TABLE IF NOT EXISTS food (
     date TEXT, meal TEXT, item TEXT, estimated_kcal INTEGER);
+CREATE TABLE IF NOT EXISTS daily_checkin (
+    date TEXT PRIMARY KEY, weight_lb REAL,
+    feeling_flag TEXT, feeling_note TEXT);
 """
 
 
